@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Gopal Bhar: Village Escape</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: #2b1f1d;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      color: #fff;
+    }
+
+    h1 {
+      margin-bottom: 6px;
+      font-size: 24px;
+      color: #ffd166;
+    }
+
+    p.subtitle {
+      font-size: 13px;
+      color: #ddd;
+      margin-bottom: 12px;
+    }
+
+    /* Track Container */
+    #game-container {
+      position: relative;
+      width: 360px;
+      height: 580px;
+      background: #704829; /* Muddy road color */
+      border: 6px solid #4a2810;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    /* Moving Mud Track Stripes */
+    .road-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 235, 179, 0.4) 0px,
+        rgba(255, 235, 179, 0.4) 30px,
+        transparent 30px,
+        transparent 60px
+      );
+      animation: roadScroll 0.8s linear infinite;
+    }
+
+    .road-line.left { left: 120px; }
+    .road-line.right { left: 240px; }
+
+    @keyframes roadScroll {
+      from { background-position-y: 0; }
+      to { background-position-y: 60px; }
+    }
+
+    /* Puddle Decors */
+    .puddle {
+      position: absolute;
+      background: #482a17;
+      border-radius: 50%;
+      opacity: 0.7;
+    }
+
+    /* Character Elements */
+    .runner {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      bottom: 110px;
+      transition: left 0.12s ease-out;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      z-index: 10;
+    }
+
+    .chaser {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      bottom: 25px;
+      transition: left 0.22s ease-out;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      z-index: 9;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+    }
+
+    .label {
+      font-size: 10px;
+      font-weight: bold;
+      background: rgba(0, 0, 0, 0.75);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #fff;
+      margin-top: -4px;
+      white-space: nowrap;
+    }
+
+    /* Obstacle: Bus */
+    .bus {
+      position: absolute;
+      width: 76px;
+      height: 100px;
+      background: #e63946;
+      border: 3px solid #ffbe0b;
+      border-radius: 10px 10px 4px 4px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 6px;
+      z-index: 5;
+    }
+
+    .bus-windshield {
+      width: 82%;
+      height: 22px;
+      background: #a8dadc;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .bus-grill {
+      width: 70%;
+      height: 14px;
+      background: repeating-linear-gradient(to right, #333 0, #333 4px, #fff 4px, #fff 8px);
+      border-radius: 2px;
+    }
+
+    .bus-plate {
+      margin-top: 6px;
+      background: #fff;
+      color: #000;
+      font-size: 8px;
+      font-weight: bold;
+      padding: 1px 4px;
+      border-radius: 2px;
+    }
+
+    /* UI Overlay */
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: bold;
+      z-index: 20;
+    }
+
+    .hud-badge {
+      background: rgba(0,0,0,0.65);
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    #game-over-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 20px;
+      text-align: center;
+    }
+
+    #game-over-modal h2 {
+      font-size: 26px;
+      color: #e63946;
+      margin-bottom: 8px;
+    }
+
+    #game-over-modal p {
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: bold;
+      background: #ffb703;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      color: #1a1a1a;
+      transition: transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    /* Touch Controls for Mobile */
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .ctrl-btn {
+      width: 70px;
+      height: 44px;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🏃‍♂️ Gopal Bhar: Village Run</h1>
+  <p class="subtitle">Montri is right behind you! Avoid village buses on the muddy road.</p>
+
+  <div id="game-container">
+    <!-- Lane separators -->
+    <div class="road-line left"></div>
+    <div class="road-line right"></div>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-badge">Score: <span id="score-val">0</span>m</div>
+      <div class="hud-badge">Speed: <span id="speed-val">1x</span></div>
+    </div>
+
+    <!-- Gopal Bhar -->
+    <div id="gopal" class="runner">
+      <span>👳</span>
+      <div class="label">Gopal</div>
+    </div>
+
+    <!-- Montri Moshay -->
+    <div id="montri" class="chaser">
+      <span>😡</span>
+      <div class="label">Montri</div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="game-over-modal">
+      <h2>Got Caught!</h2>
+      <p id="game-over-reason">Montri caught Gopal because of an oncoming bus!</p>
+      <button onclick="startGame()">Run Again</button>
+    </div>
+  </div>
+
+  <!-- Touch/Keyboard control triggers -->
+  <div class="controls">
+    <button class="ctrl-btn" onclick="moveLane(-1)">⬅️</button>
+    <button class="ctrl-btn" onclick="moveLane(1)">➡️</button>
+  </div>
+
+  <script>
+    const lanes = [30, 150, 270]; // Left offsets for lane 0, 1, 2
+    let currentLane = 1;          // Start in middle lane
+    let score = 0;
+    let speed = 4;
+    let isGameOver = false;
+    let buses = [];
+    let gameLoopId, busSpawnId;
+
+    const gopalEl = document.getElementById('gopal');
+    const montriEl = document.getElementById('montri');
+    const container = document.getElementById('game-container');
+    const scoreVal = document.getElementById('score-val');
+    const speedVal = document.getElementById('speed-val');
+    const gameOverModal = document.getElementById('game-over-modal');
+    const reasonText = document.getElementById('game-over-reason');
+
+    function updateLanePosition() {
+      gopalEl.style.left = lanes[currentLane] + 'px';
+      // Montri follows Gopal with a subtle delay
+      setTimeout(() => {
+        if (!isGameOver) {
+          montriEl.style.left = lanes[currentLane] + 'px';
+        }
+      }, 140);
+    }
+
+    function moveLane(dir) {
+      if (isGameOver) return;
+      currentLane = Math.max(0, Math.min(2, currentLane + dir));
+      updateLanePosition();
+    }
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLane(-1);
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveLane(1);
+    });
+
+    function spawnBus() {
+      if (isGameOver) return;
+
+      const bus = document.createElement('div');
+      bus.className = 'bus';
+      
+      const busLane = Math.floor(Math.random() * 3);
+      bus.style.left = (lanes[busLane] - 8) + 'px';
+      bus.style.top = '-110px';
+
+      bus.innerHTML = `
+        <div class="bus-windshield"></div>
+        <div class="bus-grill"></div>
+        <div class="bus-plate">WB-BUS</div>
+      `;
+
+      container.appendChild(bus);
+
+      buses.push({
+        element: bus,
+        lane: busLane,
+        top: -110
+      });
+
+      // Adjust spawn rate slightly with speed
+      const nextSpawn = Math.max(850, 1800 - speed * 120);
+      busSpawnId = setTimeout(spawnBus, nextSpawn);
+    }
+
+    function gameLoop() {
+      if (isGameOver) return;
+
+      score += 1;
+      scoreVal.innerText = score;
+
+      // Gradually increase speed
+      if (score % 250 === 0 && speed < 11) {
+        speed += 0.5;
+        speedVal.innerText = (speed / 4).toFixed(1) + 'x';
+      }
+
+      // Move buses down
+      for (let i = buses.length - 1; i >= 0; i--) {
+        const b = buses[i];
+        b.top += speed;
+        b.element.style.top = b.top + 'px';
+
+        // Hitbox collision check with Gopal
+        // Gopal Y: bottom 110px -> top ~410px to 470px in a 580px container
+        const gopalTop = 580 - 110 - 60;
+        const gopalBottom = gopalTop + 55;
+
+        if (b.lane === currentLane) {
+          const busBottom = b.top + 95;
+          const busTop = b.top + 10;
+
+          if (busBottom >= gopalTop && busTop <= gopalBottom) {
+            endGame("A village bus blocked the road! Montri caught Gopal!");
+            return;
+          }
+        }
+
+        // Cleanup offscreen buses
+        if (b.top > 600) {
+          b.element.remove();
+          buses.splice(i, 1);
+        }
+      }
+
+      gameLoopId = requestAnimationFrame(gameLoop);
+    }
+
+    function startGame() {
+      // Clear state
+      clearTimeout(busSpawnId);
+      cancelAnimationFrame(gameLoopId);
+      buses.forEach(b => b.element.remove());
+      buses = [];
+
+      score = 0;
+      speed = 4;
+      currentLane = 1;
+      isGameOver = false;
+
+      scoreVal.innerText = '0';
+      speedVal.innerText = '1x';
+      gameOverModal.style.display = 'none';
+
+      updateLanePosition();
+      spawnBus();
+      gameLoopId = requestAnimationFrame(gameLoop);
+    }
+
+    startGame();
+  </script>
+</body>
+</html>

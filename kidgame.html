@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Letter Tracing & Phonics</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      background: #f4f4f4;
+    }
+
+    #card {
+      background: white;
+      width: 320px;
+      margin: 30px auto;
+      padding: 20px;
+      border: 2px solid #ccc;
+      border-radius: 10px;
+    }
+
+    /* Container holding both the background letter and canvas */
+    #board {
+      position: relative;
+      width: 250px;
+      height: 250px;
+      margin: 15px auto;
+      border: 2px dashed #888;
+    }
+
+    /* Big faded letter in the background */
+    #letterGuide {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      font-size: 150px;
+      line-height: 250px;
+      color: #ddd;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    /* Transparent canvas on top to draw on */
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    button {
+      padding: 8px 15px;
+      font-size: 16px;
+      margin: 4px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="card">
+    <h2 id="title">A is for Apple</h2>
+    
+    <button onclick="speakLetter()">🔊 Hear Sound</button>
+
+    <div id="board">
+      <div id="letterGuide">A</div>
+      <canvas id="myCanvas" width="250" height="250"></canvas>
+    </div>
+
+    <div>
+      <button onclick="prevLetter()">Previous</button>
+      <button onclick="clearCanvas()">Erase</button>
+      <button onclick="nextLetter()">Next</button>
+    </div>
+  </div>
+
+  <script>
+    // 1. Simple data list
+    const letters = [
+      { char: "A", word: "Apple", sound: "A says ah, ah, Apple" },
+      { char: "B", word: "Ball", sound: "B says buh, buh, Ball" },
+      { char: "C", word: "Cat", sound: "C says kuh, kuh, Cat" },
+      { char: "D", word: "Dog", sound: "D says duh, duh, Dog" }
+    ];
+
+    let index = 0;
+
+    // 2. Setup the canvas for drawing
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+    let isDrawing = false;
+
+    ctx.lineWidth = 12;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "blue";
+
+    // Mouse drawing events
+    canvas.onmousedown = function (e) {
+      isDrawing = true;
+      ctx.beginPath();
+      ctx.moveTo(e.offsetX, e.offsetY);
+    };
+
+    canvas.onmousemove = function (e) {
+      if (isDrawing) {
+        ctx.lineTo(e.offsetX, e.offsetY);
+        ctx.stroke();
+      }
+    };
+
+    window.onmouseup = function () {
+      isDrawing = false;
+    };
+
+    // 3. Phonics sound using browser voice
+    function speakLetter() {
+      let voice = new SpeechSynthesisUtterance(letters[index].sound);
+      window.speechSynthesis.speak(voice);
+    }
+
+    // 4. Update the screen
+    function updateScreen() {
+      document.getElementById("letterGuide").innerText = letters[index].char;
+      document.getElementById("title").innerText = letters[index].char + " is for " + letters[index].word;
+      clearCanvas();
+      speakLetter();
+    }
+
+    function clearCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function nextLetter() {
+      index = (index + 1) % letters.length;
+      updateScreen();
+    }
+
+    function prevLetter() {
+      index = (index - 1 + letters.length) % letters.length;
+      updateScreen();
+    }
+  </script>
+
+</body>
+</html>

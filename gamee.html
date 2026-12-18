@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pure CSS Game</title>
+  <style>
+   
+
+    /* Hide the actual checkbox input */
+    input[type="checkbox"] {
+      display: none;
+    }
+
+    /* When clicked, increment score */
+    input[type="checkbox"]:checked {
+      counter-increment: score;
+    }
+
+    /* Display score */
+    .score-board::after {
+      content: counter(score);
+      font-weight: bold;
+      font-size: 24px;
+    }
+
+    .play-area {
+      width: 400px;
+      height: 300px;
+      border: 3px solid #333;
+      margin: 20px auto;
+      position: relative;
+      overflow: hidden;
+      background: #f0f0f0;
+    }
+
+    /* Target styling & movement */
+    .target {
+      width: 50px;
+      height: 50px;
+      background: crimson;
+      border-radius: 50%;
+      position: absolute;
+      cursor: pointer;
+      animation: move 4s infinite alternate ease-in-out;
+    }
+
+    /* Hide target after it's clicked */
+    #target1:checked ~ .play-area label[for="target1"] {
+      display: none;
+    }
+
+    @keyframes move {
+      0%   { top: 20px;  left: 20px; }
+      25%  { top: 200px; left: 150px; }
+      50%  { top: 50px;  left: 300px; }
+      75%  { top: 220px; left: 50px; }
+      100% { top: 100px; left: 250px; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Click the Target!</h1>
+  <p class="score-board">Score: </p>
+
+  <!-- State checkbox -->
+  <input type="checkbox" id="target1">
+
+  <div class="play-area">
+    <!-- Clickable label connected to checkbox -->
+    <label for="target1" class="target"></label>
+  </div>
+
+</body>
+</html>
